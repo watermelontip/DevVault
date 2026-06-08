@@ -279,7 +279,7 @@ document.getElementById('hashOut').textContent=`SHA-1:   ${hex(sha1)}\nSHA-256: 
 }
 
 // === UUID ===
-function genUUID(){const c=parseInt(document.getElementById('uuidCount').value)||5;const f=document.getElementById('uuidFmt').value;const uuids=Array.from({length:c},()=>{let u=crypto.randomUUID();if(f==='大写')u=u.toUpperCase();if(f==='无连字符')u=u.replace(/-/g,'');return u});document.getElementById('uuidOut').textContent=uuids.join('\n');addCopyBtn('uuidOut')}
+function genUUID(){const c=Math.min(parseInt(document.getElementById('uuidCount').value)||5,100);const f=document.getElementById('uuidFmt').value;const uuids=Array.from({length:c},()=>{let u=crypto.randomUUID();if(f==='大写')u=u.toUpperCase();if(f==='无连字符')u=u.replace(/-/g,'');return u});document.getElementById('uuidOut').textContent=uuids.join('\n');addCopyBtn('uuidOut')}
 
 // === Password ===
 function genPassword(){
