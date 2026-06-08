@@ -83,12 +83,23 @@ label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-wei
 <main class="main" id="mainContent"></main>
 </div>
 <script>
-// === 工具注册表 ===
 const TOOLS=[
-// 占位：后续任务逐步添加工具
+{id:'json',name:'JSON 格式化',icon:'📋',group:'格式化',desc:'格式化、压缩、验证 JSON 数据',
+run:()=>`<textarea id="jsonIn" placeholder="粘贴 JSON..." rows="6"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="jsonFormat()">格式化</button><button class="btn" onclick="jsonMinify()">压缩</button><button class="btn" onclick="jsonValidate()">验证</button></div>
+<div class="output" id="jsonOut"></div>`},
+
+{id:'base64',name:'Base64 编解码',icon:'🔐',group:'编解码',desc:'Base64 编码和解码，支持中文',
+run:()=>`<textarea id="b64In" placeholder="输入文本..." rows="4"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="b64Encode()">编码</button><button class="btn" onclick="b64Decode()">解码</button></div>
+<div class="output" id="b64Out"></div>`},
+
+{id:'url',name:'URL 编解码',icon:'🔗',group:'编解码',desc:'URL 编码和解码',
+run:()=>`<textarea id="urlIn" placeholder="输入 URL 或文本..." rows="3"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="urlEncode()">编码</button><button class="btn" onclick="urlDecode()">解码</button></div>
+<div class="output" id="urlOut"></div>`}
 ];
 
-// === Task-002: 导航 + 搜索 + 隐私徽章 + 复制 ===
 const GROUPS=[...new Set(TOOLS.map(t=>t.group))];
 
 function buildNav(){
@@ -128,7 +139,27 @@ el.insertAdjacentHTML('afterbegin','<button class="copy-btn" onclick="copyText(t
 }
 }
 
+// === JSON ===
+function jsonFormat(){
+try{document.getElementById('jsonOut').textContent=JSON.stringify(JSON.parse(document.getElementById('jsonIn').value),null,2);addCopyBtn('jsonOut')}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+function jsonMinify(){
+try{document.getElementById('jsonOut').textContent=JSON.stringify(JSON.parse(document.getElementById('jsonIn').value));addCopyBtn('jsonOut')}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+function jsonValidate(){
+try{JSON.parse(document.getElementById('jsonIn').value);document.getElementById('jsonOut').innerHTML='<span class="success-text">✅ 有效的 JSON</span>'}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+
+// === Base64 (支持中文) ===
+function b64Encode(){try{document.getElementById('b64Out').textContent=btoa(unescape(encodeURIComponent(document.getElementById('b64In').value)));addCopyBtn('b64Out')}catch(e){document.getElementById('b64Out').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+function b64Decode(){try{document.getElementById('b64Out').textContent=decodeURIComponent(escape(atob(document.getElementById('b64In').value.trim())));addCopyBtn('b64Out')}catch(e){document.getElementById('b64Out').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
+// === URL ===
+function urlEncode(){document.getElementById('urlOut').textContent=encodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}
+function urlDecode(){try{document.getElementById('urlOut').textContent=decodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}catch(e){document.getElementById('urlOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
 buildNav();
+selectTool('json');
 </script>
 </body>
 </html>
