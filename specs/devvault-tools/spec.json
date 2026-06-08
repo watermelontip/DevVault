@@ -1,0 +1,11 @@
+{
+  "name": "devvault-tools",
+  "product": "DevVault",
+  "version": "1.0.0",
+  "description": "隐私优先的开发者工具箱",
+  "created": "2026-06-09",
+  "status": "in-progress",
+  "requirements": 22,
+  "tasks": 10,
+  "estimated_hours": "12-18"
+}
