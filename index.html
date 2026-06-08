@@ -97,7 +97,12 @@ run:()=>`<textarea id="b64In" placeholder="输入文本..." rows="4"></textarea>
 {id:'url',name:'URL 编解码',icon:'🔗',group:'编解码',desc:'URL 编码和解码',
 run:()=>`<textarea id="urlIn" placeholder="输入 URL 或文本..." rows="3"></textarea>
 <div class="btn-group"><button class="btn primary" onclick="urlEncode()">编码</button><button class="btn" onclick="urlDecode()">解码</button></div>
-<div class="output" id="urlOut"></div>`}
+<div class="output" id="urlOut"></div>`},
+
+{id:'timestamp',name:'时间戳转换',icon:'⏰',group:'转换',desc:'Unix 时间戳与日期互转',
+run:()=>`<div class="row"><div><label>Unix 时间戳</label><input type="text" id="tsIn" placeholder="1700000000"></div><div><label>日期时间</label><input type="text" id="dtIn" placeholder="2024-01-01 00:00:00"></div></div>
+<div class="btn-group"><button class="btn primary" onclick="tsToDate()">时间戳→日期</button><button class="btn" onclick="dateToTs()">日期→时间戳</button><button class="btn success" onclick="tsNow()">获取当前</button></div>
+<div class="output" id="tsOut"></div>`}
 ];
 
 const GROUPS=[...new Set(TOOLS.map(t=>t.group))];
@@ -157,6 +162,11 @@ function b64Decode(){try{document.getElementById('b64Out').textContent=decodeURI
 // === URL ===
 function urlEncode(){document.getElementById('urlOut').textContent=encodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}
 function urlDecode(){try{document.getElementById('urlOut').textContent=decodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}catch(e){document.getElementById('urlOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
+// === Timestamp ===
+function tsToDate(){const v=document.getElementById('tsIn').value.trim();const s=v.length>10?parseInt(v)/1000:parseInt(v);const d=new Date(s*1000);document.getElementById('tsOut').textContent=`本地时间: ${d.toLocaleString('zh-CN')}\nISO 8601: ${d.toISOString()}\nUTC: ${d.toUTCString()}\n时间戳(秒): ${Math.floor(d.getTime()/1000)}\n时间戳(毫秒): ${d.getTime()}`;addCopyBtn('tsOut')}
+function dateToTs(){const d=new Date(document.getElementById('dtIn').value);document.getElementById('tsOut').textContent=`秒: ${Math.floor(d.getTime()/1000)}\n毫秒: ${d.getTime()}\nISO: ${d.toISOString()}`;addCopyBtn('tsOut')}
+function tsNow(){const n=Date.now();document.getElementById('tsIn').value=Math.floor(n/1000);document.getElementById('dtIn').value=new Date(n).toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');document.getElementById('tsOut').textContent=`当前时间戳(秒): ${Math.floor(n/1000)}\n当前时间戳(毫秒): ${n}\nISO: ${new Date(n).toISOString()}`;addCopyBtn('tsOut')}
 
 buildNav();
 selectTool('json');
