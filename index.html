@@ -80,16 +80,54 @@ label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-wei
 <div class="search"><input type="text" placeholder="搜索工具..." id="toolSearch" oninput="filterTools()"></div>
 <div id="navList"></div>
 </nav>
-<main class="main" id="mainContent">
-<div class="tool-header"><h2>🔧 DevVault</h2><p>选择左侧工具开始使用</p></div>
-</main>
+<main class="main" id="mainContent"></main>
 </div>
 <script>
-// Task-001: 骨架占位，后续任务逐步填充
-const TOOLS=[];
-function buildNav(){document.getElementById('navList').innerHTML='';}
-function filterTools(){}
-function selectTool(){}
+// === 工具注册表 ===
+const TOOLS=[
+// 占位：后续任务逐步添加工具
+];
+
+// === Task-002: 导航 + 搜索 + 隐私徽章 + 复制 ===
+const GROUPS=[...new Set(TOOLS.map(t=>t.group))];
+
+function buildNav(){
+const nav=document.getElementById('navList');
+nav.innerHTML=GROUPS.map(g=>{
+const items=TOOLS.filter(t=>t.group===g);
+return `<div class="nav-group"><h3>${g}</h3>${items.map(t=>`<div class="nav-item" data-id="${t.id}" data-name="${t.name}" onclick="selectTool('${t.id}')"><span class="icon">${t.icon}</span>${t.name}</div>`).join('')}</div>`;
+}).join('');
+}
+
+function filterTools(){
+const q=document.getElementById('toolSearch').value.toLowerCase();
+document.querySelectorAll('.nav-item').forEach(el=>{
+el.style.display=el.dataset.name.toLowerCase().includes(q)?'':'none';
+});
+}
+
+function selectTool(id){
+const t=TOOLS.find(x=>x.id===id);
+if(!t)return;
+document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+document.getElementById('mainContent').innerHTML=`<div class="tool-header"><h2>${t.icon} ${t.name} <span class="privacy-badge">🔒 离线可用</span></h2><p>${t.desc}</p></div><div class="tool-section active">${t.run()}</div>`;
+}
+
+function copyText(el){
+const t=typeof el==='string'?el:el.innerText;
+navigator.clipboard.writeText(t).then(()=>{
+const btn=document.querySelector('.copy-btn');
+if(btn){btn.textContent='✓ 已复制';setTimeout(()=>btn.textContent='复制',1500)}
+});
+}
+
+function addCopyBtn(id){
+const el=document.getElementById(id);
+if(el&&!el.querySelector('.copy-btn')){
+el.insertAdjacentHTML('afterbegin','<button class="copy-btn" onclick="copyText(this.parentElement)">复制</button>');
+}
+}
+
 buildNav();
 </script>
 </body>
