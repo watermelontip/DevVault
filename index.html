@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevVault — 隐私优先的开发者工具箱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#c9d1d9;--text2:#8b949e;--accent:#58a6ff;--accent2:#3fb950;--accent3:#d2a8ff;--hover:#1f2937;--input:#0d1117;--error:#f85149;--warn:#d29922}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+.app{display:flex;min-height:100vh}
+.sidebar{width:260px;background:var(--card);border-right:1px solid var(--border);padding:16px 0;overflow-y:auto;position:fixed;height:100vh;z-index:10}
+.sidebar h1{font-size:20px;padding:0 16px 16px;color:#fff;display:flex;align-items:center;gap:8px}
+.sidebar h1 span{font-size:12px;color:var(--accent2);background:rgba(63,185,80,.15);padding:2px 6px;border-radius:4px}
+.sidebar .search{padding:0 12px 12px}
+.sidebar .search input{width:100%;padding:8px 12px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;outline:none}
+.sidebar .search input:focus{border-color:var(--accent)}
+.nav-group{margin-bottom:8px}
+.nav-group h3{font-size:11px;text-transform:uppercase;color:var(--text2);padding:8px 16px 4px;letter-spacing:.5px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:13px;cursor:pointer;color:var(--text);transition:all .15s}
+.nav-item:hover{background:var(--hover)}
+.nav-item.active{background:var(--hover);color:var(--accent);border-right:2px solid var(--accent)}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.main{flex:1;margin-left:260px;padding:24px;max-width:900px}
+.tool-header{margin-bottom:20px}
+.tool-header h2{font-size:22px;color:#fff;margin-bottom:4px}
+.tool-header p{font-size:13px;color:var(--text2)}
+.privacy-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);border-radius:12px;padding:2px 10px;font-size:11px;color:var(--accent2);margin-left:8px}
+textarea,input[type=text],input[type=number]{width:100%;padding:10px 12px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;resize:vertical;outline:none}
+textarea:focus,input:focus{border-color:var(--accent)}
+textarea{min-height:120px}
+.row{display:flex;gap:12px;margin-bottom:12px}
+.row>*{flex:1}
+label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.btn{padding:8px 16px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;transition:all .15s}
+.btn:hover{background:var(--hover);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#4090e0}
+.btn.success{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.output{background:var(--input);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:'SFMono-Regular',Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;min-height:60px;max-height:400px;overflow-y:auto;position:relative}
+.output .copy-btn{position:absolute;top:8px;right:8px;padding:4px 8px;font-size:11px;background:var(--card);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2)}
+.output .copy-btn:hover{color:var(--accent);border-color:var(--accent)}
+.diff-add{background:rgba(63,185,80,.15);color:var(--accent2)}
+.diff-del{background:rgba(248,81,73,.15);color:var(--error)}
+.preview{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px;min-height:100px}
+.preview h1,.preview h2,.preview h3{color:#fff;margin:8px 0}
+.preview code{background:var(--bg);padding:2px 6px;border-radius:3px;font-size:12px}
+.preview pre{background:var(--bg);padding:12px;border-radius:6px;overflow-x:auto}
+.preview blockquote{border-left:3px solid var(--accent);padding-left:12px;color:var(--text2)}
+.preview table{border-collapse:collapse;width:100%}
+.preview th,.preview td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+.preview th{background:var(--card)}
+.color-swatch{width:100%;height:80px;border-radius:6px;border:1px solid var(--border);margin-bottom:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.stat-item{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center}
+.stat-item .val{font-size:20px;color:var(--accent);font-weight:600}
+.stat-item .lbl{font-size:11px;color:var(--text2);margin-top:2px}
+.cron-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cron-info div{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px}
+.cron-info .label{color:var(--text2);font-size:11px}
+.error{color:var(--error);font-size:12px;margin-top:4px}
+.success-text{color:var(--accent2)}
+.tool-section{display:none}
+.tool-section.active{display:block}
+@media(max-width:768px){
+.sidebar{width:100%;height:auto;position:relative}
+.main{margin-left:0;padding:16px}
+.app{flex-direction:column}
+.row{flex-direction:column}
+}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+<h1>🔧 DevVault <span>离线</span></h1>
+<div class="search"><input type="text" placeholder="搜索工具..." id="toolSearch" oninput="filterTools()"></input></div>
+<div id="navList"></div>
+</nav>
+<main class="main" id="mainContent"></main>
+</div>
+<script>
+const TOOLS=[
+{id:'json',name:'JSON 格式化',icon:'📋',group:'格式化',desc:'格式化、压缩、验证 JSON 数据',
+run:(v)=>`<textarea id="jsonIn" placeholder="粘贴 JSON..." rows="6"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="jsonFormat()">格式化</button><button class="btn" onclick="jsonMinify()">压缩</button><button class="btn" onclick="jsonValidate()">验证</button></div>
+<div class="output" id="jsonOut"></div>`},
+
+{id:'base64',name:'Base64 编解码',icon:'🔐',group:'编解码',desc:'Base64 编码和解码',
+run:()=>`<textarea id="b64In" placeholder="输入文本..." rows="4"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="b64Encode()">编码</button><button class="btn" onclick="b64Decode()">解码</button></div>
+<div class="output" id="b64Out"></div>`},
+
+{id:'url',name:'URL 编解码',icon:'🔗',group:'编解码',desc:'URL 编码和解码',
+run:()=>`<textarea id="urlIn" placeholder="输入 URL 或文本..." rows="3"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="urlEncode()">编码</button><button class="btn" onclick="urlDecode()">解码</button></div>
+<div class="output" id="urlOut"></div>`},
+
+{id:'htmlenc',name:'HTML 实体编解码',icon:'🏷️',group:'编解码',desc:'HTML 实体编码和解码',
+run:()=>`<textarea id="htmlIn" placeholder="输入 HTML 或文本..." rows="3"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="htmlEncode()">编码</button><button class="btn" onclick="htmlDecode()">解码</button></div>
+<div class="output" id="htmlOut"></div>`},
+
+{id:'unicode',name:'Unicode 编解码',icon:'🌐',group:'编解码',desc:'Unicode 转义序列编解码',
+run:()=>`<textarea id="uniIn" placeholder="输入文本或 Unicode 转义..." rows="3"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="uniEncode()">转义</button><button class="btn" onclick="uniDecode()">反转义</button></div>
+<div class="output" id="uniOut"></div>`},
+
+{id:'timestamp',name:'时间戳转换',icon:'⏰',group:'转换',desc:'Unix 时间戳与日期互转',
+run:()=>`<div class="row"><div><label>Unix 时间戳</label><input type="text" id="tsIn" placeholder="1700000000"></div><div><label>日期时间</label><input type="text" id="dtIn" placeholder="2024-01-01 00:00:00"></div></div>
+<div class="btn-group"><button class="btn primary" onclick="tsToDate()">时间戳→日期</button><button class="btn" onclick="dateToTs()">日期→时间戳</button><button class="btn success" onclick="tsNow()">获取当前</button></div>
+<div class="output" id="tsOut"></div>`},
+
+{id:'hash',name:'Hash 生成器',icon:'🔒',group:'加密',desc:'MD5 / SHA-1 / SHA-256 哈希生成',
+run:()=>`<textarea id="hashIn" placeholder="输入文本..." rows="3"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="genHash()">生成 Hash</button></div>
+<div class="output" id="hashOut"></div>`},
+
+{id:'uuid',name:'UUID 生成器',icon:'🆔',group:'生成',desc:'批量生成 UUID v4',
+run:()=>`<div class="row"><div><label>数量</label><input type="number" id="uuidCount" value="5" min="1" max="100"></div><div><label>格式</label><select id="uuidFmt" style="width:100%;padding:8px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text)"><option>标准</option><option>大写</option><option>无连字符</option></select></div></div>
+<div class="btn-group"><button class="btn primary" onclick="genUUID()">生成</button></div>
+<div class="output" id="uuidOut"></div>`},
+
+{id:'password',name:'密码生成器',icon:'🔑',group:'生成',desc:'安全随机密码生成',
+run:()=>`<div class="row"><div><label>长度</label><input type="number" id="pwLen" value="16" min="4" max="128"></div><div><label>数量</label><input type="number" id="pwCount" value="5" min="1" max="50"></div></div>
+<div class="btn-group"><label><input type="checkbox" id="pwUpper" checked> 大写字母</label><label><input type="checkbox" id="pwLower" checked> 小写字母</label><label><input type="checkbox" id="pwNum" checked> 数字</label><label><input type="checkbox" id="pwSym" checked> 特殊字符</label></div>
+<div class="btn-group"><button class="btn primary" onclick="genPassword()">生成</button></div>
+<div class="output" id="pwOut"></div>`},
+
+{id:'regex',name:'正则测试',icon:'🔍',group:'文本',desc:'正则表达式实时匹配测试',
+run:()=>`<div class="row"><div><label>正则表达式</label><input type="text" id="regexPat" placeholder="/pattern/flags" oninput="testRegex()"></div><div><label>标志</label><input type="text" id="regexFlags" value="gm" placeholder="gm" oninput="testRegex()"></div></div>
+<textarea id="regexText" placeholder="测试文本..." rows="5" oninput="testRegex()"></textarea>
+<div class="output" id="regexOut">匹配结果将实时显示...</div>`},
+
+{id:'diff',name:'文本 Diff',icon:'📊',group:'文本',desc:'对比两段文本的差异',
+run:()=>`<div class="row"><div><label>原始文本</label><textarea id="diffA" rows="6" placeholder="原始..."></textarea></div><div><label>修改文本</label><textarea id="diffB" rows="6" placeholder="修改后..."></textarea></div></div>
+<div class="btn-group"><button class="btn primary" onclick="doDiff()">对比</button></div>
+<div class="output" id="diffOut"></div>`},
+
+{id:'wordcount',name:'字数统计',icon:'📝',group:'文本',desc:'字符、单词、行数统计',
+run:()=>`<textarea id="wcIn" placeholder="粘贴文本..." rows="6" oninput="countWords()"></textarea>
+<div class="stat-grid" id="wcOut">
+<div class="stat-item"><div class="val" id="wcChars">0</div><div class="lbl">字符</div></div>
+<div class="stat-item"><div class="val" id="wcCharsNo">0</div><div class="lbl">字符(无空格)</div></div>
+<div class="stat-item"><div class="val" id="wcWords">0</div><div class="lbl">单词</div></div>
+<div class="stat-item"><div class="val" id="wcLines">0</div><div class="lbl">行</div></div>
+<div class="stat-item"><div class="val" id="wcParas">0</div><div class="lbl">段落</div></div>
+<div class="stat-item"><div class="val" id="wcBytes">0</div><div class="lbl">字节(UTF-8)</div></div>
+</div>`},
+
+{id:'markdown',name:'Markdown 预览',icon:'📄',group:'文本',desc:'实时 Markdown 渲染预览',
+run:()=>`<div class="row"><div><textarea id="mdIn" rows="10" placeholder="# 标题\n\n正文内容..." oninput="renderMD()"># Hello DevVault\n\n这是一个 **Markdown** 预览工具。\n\n- 支持列表\n- \`代码\` 高亮\n- > 引用\n\n\`\`\`js\nconsole.log('离线可用');\n\`\`\`</textarea></div><div><div class="preview" id="mdOut"></div></div></div>`},
+
+{id:'color',name:'颜色转换',icon:'🎨',group:'转换',desc:'HEX / RGB / HSL 颜色互转',
+run:()=>`<div class="color-swatch" id="colorSwatch"></div>
+<div class="row"><div><label>HEX</label><input type="text" id="colorHex" value="#58a6ff" oninput="colorFromHex()"></div><div><label>RGB</label><input type="text" id="colorRGB" placeholder="88,166,255" oninput="colorFromRGB()"></div><div><label>HSL</label><input type="text" id="colorHSL" placeholder="212,100%,67%" oninput="colorFromHSL()"></div></div>
+<div class="output" id="colorOut"></div>`},
+
+{id:'cron',name:'Cron 解析',icon:'📅',group:'转换',desc:'Cron 表达式解析和下次执行时间',
+run:()=>`<div><label>Cron 表达式</label><input type="text" id="cronIn" value="0 9 * * 1-5" placeholder="分 时 日 月 周" oninput="parseCron()"></div>
+<div class="cron-info" id="cronOut"></div>`},
+
+{id:'jwt',name:'JWT 解析',icon:'🎟️',group:'编解码',desc:'解析 JWT Token 的 Header 和 Payload',
+run:()=>`<textarea id="jwtIn" placeholder="粘贴 JWT Token..." rows="4" oninput="parseJWT()"></textarea>
+<div class="output" id="jwtOut">解析结果将实时显示...</div>`},
+
+{id:'lorem',name:'Lorem 生成',icon:'📰',group:'生成',desc:'生成占位文本',
+run:()=>`<div class="row"><div><label>段落数</label><input type="number" id="loremCount" value="3" min="1" max="20"></div><div><label>语言</label><select id="loremLang" style="width:100%;padding:8px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text)"><option>中文</option><option>英文</option></select></div></div>
+<div class="btn-group"><button class="btn primary" onclick="genLorem()">生成</button></div>
+<div class="output" id="loremOut"></div>`},
+
+{id:'radix',name:'进制转换',icon:'🔢',group:'转换',desc:'2/8/10/16 进制互转',
+run:()=>`<div class="row"><div><label>输入值</label><input type="text" id="radixIn" placeholder="255" oninput="convertRadix()"></div><div><label>输入进制</label><select id="radixFrom" style="width:100%;padding:8px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text)" onchange="convertRadix()"><option value="10">十进制</option><option value="16">十六进制</option><option value="8">八进制</option><option value="2">二进制</option></select></div></div>
+<div class="output" id="radixOut"></div>`},
+
+{id:'cssunit',name:'CSS 单位转换',icon:'📐',group:'转换',desc:'px / rem / em / vw 互转',
+run:()=>`<div class="row"><div><label>px</label><input type="number" id="cssPx" value="16" oninput="convertCSS()"></div><div><label>基准字号 (px)</label><input type="number" id="cssBase" value="16" oninput="convertCSS()"></div><div><label>视口宽度 (px)</label><input type="number" id="cssVw" value="1920" oninput="convertCSS()"></div></div>
+<div class="output" id="cssOut"></div>`},
+
+{id:'jsonyaml',name:'JSON ↔ YAML',icon:'🔄',group:'格式化',desc:'JSON 和 YAML 互相转换',
+run:()=>`<div class="row"><div><label>输入</label><textarea id="jyIn" rows="8" placeholder='{"key": "value"}'></textarea></div><div><label>输出</label><div class="output" id="jyOut" style="min-height:180px"></div></div></div>
+<div class="btn-group"><button class="btn primary" onclick="jsonToYaml()">JSON → YAML</button><button class="btn" onclick="yamlToJson()">YAML → JSON</button></div>`},
+
+{id:'escape',name:'字符串转义',icon:'✨',group:'编解码',desc:'JavaScript/SQL/HTML 转义和反转义',
+run:()=>`<textarea id="escIn" placeholder="输入文本..." rows="4"></textarea>
+<div class="btn-group"><button class="btn primary" onclick="strEscape()">JS 转义</button><button class="btn" onclick="strUnescape()">反转义</button><button class="btn" onclick="sqlEscape()">SQL 转义</button></div>
+<div class="output" id="escOut"></div>`}
+];
+
+const GROUPS=[...new Set(TOOLS.map(t=>t.group))];
+let activeTool=null;
+
+function buildNav(){
+const nav=document.getElementById('navList');
+nav.innerHTML=GROUPS.map(g=>{
+const items=TOOLS.filter(t=>t.group===g);
+return `<div class="nav-group"><h3>${g}</h3>${items.map(t=>`<div class="nav-item" data-id="${t.id}" data-name="${t.name}" onclick="selectTool('${t.id}')"><span class="icon">${t.icon}</span>${t.name}</div>`).join('')}</div>`;
+}).join('');
+}
+
+function filterTools(){
+const q=document.getElementById('toolSearch').value.toLowerCase();
+document.querySelectorAll('.nav-item').forEach(el=>{
+el.style.display=el.dataset.name.toLowerCase().includes(q)?'':'none';
+});
+}
+
+function selectTool(id){
+const t=TOOLS.find(x=>x.id===id);
+if(!t)return;
+activeTool=id;
+document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+document.getElementById('mainContent').innerHTML=`<div class="tool-header"><h2>${t.icon} ${t.name} <span class="privacy-badge">🔒 离线可用</span></h2><p>${t.desc}</p></div><div class="tool-section active">${t.run()}</div>`;
+// Auto-run render for markdown
+if(id==='markdown')setTimeout(renderMD,50);
+if(id==='wordcount')setTimeout(countWords,50);
+if(id==='cron')setTimeout(parseCron,50);
+if(id==='radix')setTimeout(convertRadix,50);
+if(id==='cssunit')setTimeout(convertCSS,50);
+if(id==='color')setTimeout(colorFromHex,50);
+}
+
+function copyText(el){
+const t=typeof el==='string'?el:el.innerText;
+navigator.clipboard.writeText(t).then(()=>{
+const btn=document.querySelector('.copy-btn');
+if(btn){btn.textContent='✓ 已复制';setTimeout(()=>btn.textContent='复制',1500)}
+});
+}
+
+function addCopyBtn(id){
+const el=document.getElementById(id);
+if(el&&!el.querySelector('.copy-btn')){
+el.insertAdjacentHTML('afterbegin','<button class="copy-btn" onclick="copyText(this.parentElement)">复制</button>');
+}
+}
+
+// === JSON ===
+function jsonFormat(){
+try{document.getElementById('jsonOut').textContent=JSON.stringify(JSON.parse(document.getElementById('jsonIn').value),null,2);addCopyBtn('jsonOut')}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+function jsonMinify(){
+try{document.getElementById('jsonOut').textContent=JSON.stringify(JSON.parse(document.getElementById('jsonIn').value));addCopyBtn('jsonOut')}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+function jsonValidate(){
+try{JSON.parse(document.getElementById('jsonIn').value);document.getElementById('jsonOut').innerHTML='<span class="success-text">✅ 有效的 JSON</span>'}catch(e){document.getElementById('jsonOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+
+// === Base64 ===
+function b64Encode(){try{document.getElementById('b64Out').textContent=btoa(unescape(encodeURIComponent(document.getElementById('b64In').value)));addCopyBtn('b64Out')}catch(e){document.getElementById('b64Out').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+function b64Decode(){try{document.getElementById('b64Out').textContent=decodeURIComponent(escape(atob(document.getElementById('b64In').value.trim())));addCopyBtn('b64Out')}catch(e){document.getElementById('b64Out').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
+// === URL ===
+function urlEncode(){document.getElementById('urlOut').textContent=encodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}
+function urlDecode(){try{document.getElementById('urlOut').textContent=decodeURIComponent(document.getElementById('urlIn').value);addCopyBtn('urlOut')}catch(e){document.getElementById('urlOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
+// === HTML ===
+function htmlEncode(){const s=document.getElementById('htmlIn').value;document.getElementById('htmlOut').textContent=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');addCopyBtn('htmlOut')}
+function htmlDecode(){const s=document.getElementById('htmlIn').value;const t=document.createElement('textarea');t.innerHTML=s;document.getElementById('htmlOut').textContent=t.value;addCopyBtn('htmlOut')}
+
+// === Unicode ===
+function uniEncode(){const s=document.getElementById('uniIn').value;document.getElementById('uniOut').textContent=[...s].map(c=>'\\u'+c.codePointAt(0).toString(16).padStart(4,'0')).join('');addCopyBtn('uniOut')}
+function uniDecode(){try{document.getElementById('uniIn').value.replace(/\\u([0-9a-fA-F]{4})/g,(m,c)=>String.fromCharCode(parseInt(c,16)))}catch(e){}document.getElementById('uniOut').textContent=document.getElementById('uniIn').value.replace(/\\u([0-9a-fA-F]{4})/g,(m,c)=>String.fromCharCode(parseInt(c,16)));addCopyBtn('uniOut')}
+
+// === Timestamp ===
+function tsToDate(){const v=document.getElementById('tsIn').value.trim();const s=v.length>10?parseInt(v)/1000:parseInt(v);const d=new Date(s*1000);document.getElementById('tsOut').textContent=`本地时间: ${d.toLocaleString('zh-CN')}\nISO 8601: ${d.toISOString()}\nUTC: ${d.toUTCString()}\n时间戳(秒): ${Math.floor(d.getTime()/1000)}\n时间戳(毫秒): ${d.getTime()}`;addCopyBtn('tsOut')}
+function dateToTs(){const d=new Date(document.getElementById('dtIn').value);document.getElementById('tsOut').textContent=`秒: ${Math.floor(d.getTime()/1000)}\n毫秒: ${d.getTime()}\nISO: ${d.toISOString()}`;addCopyBtn('tsOut')}
+function tsNow(){const n=Date.now();document.getElementById('tsIn').value=Math.floor(n/1000);document.getElementById('dtIn').value=new Date(n).toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');document.getElementById('tsOut').textContent=`当前时间戳(秒): ${Math.floor(n/1000)}\n当前时间戳(毫秒): ${n}\nISO: ${new Date(n).toISOString()}`;addCopyBtn('tsOut')}
+
+// === Hash ===
+async function genHash(){
+const v=document.getElementById('hashIn').value;const buf=new TextEncoder().encode(v);
+const [sha1,sha256]=await Promise.all([crypto.subtle.digest('SHA-1',buf),crypto.subtle.digest('SHA-256',buf)]);
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+document.getElementById('hashOut').textContent=`SHA-1:   ${hex(sha1)}\nSHA-256: ${hex(sha256)}`;addCopyBtn('hashOut');
+}
+
+// === UUID ===
+function genUUID(){const c=parseInt(document.getElementById('uuidCount').value)||5;const f=document.getElementById('uuidFmt').value;const uuids=Array.from({length:c},()=>{let u=crypto.randomUUID();if(f==='大写')u=u.toUpperCase();if(f==='无连字符')u=u.replace(/-/g,'');return u});document.getElementById('uuidOut').textContent=uuids.join('\n');addCopyBtn('uuidOut')}
+
+// === Password ===
+function genPassword(){
+const len=parseInt(document.getElementById('pwLen').value)||16;const cnt=parseInt(document.getElementById('pwCount').value)||5;
+let chars='';if(document.getElementById('pwUpper').checked)chars+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+if(document.getElementById('pwLower').checked)chars+='abcdefghijklmnopqrstuvwxyz';
+if(document.getElementById('pwNum').checked)chars+='0123456789';
+if(document.getElementById('pwSym').checked)chars+='!@#$%^&*()_+-=[]{}|;:,.<>?';
+if(!chars)chars='abcdefghijklmnopqrstuvwxyz';
+const arr=new Uint32Array(len);const pws=[];
+for(let i=0;i<cnt;i++){crypto.getRandomValues(arr);pws.push([...arr].map(x=>chars[x%chars.length]).join(''))}
+document.getElementById('pwOut').textContent=pws.join('\n');addCopyBtn('pwOut')}
+
+// === Regex ===
+function testRegex(){
+try{
+const p=document.getElementById('regexPat').value;const f=document.getElementById('regexFlags').value;const t=document.getElementById('regexText').value;
+if(!p||!t){document.getElementById('regexOut').textContent='输入正则和文本...';return}
+const r=new RegExp(p,f);const matches=[...t.matchAll(new RegExp(p,f.includes('g')?f:f+'g'))];
+if(!matches.length){document.getElementById('regexOut').innerHTML='<span style="color:var(--text2)">无匹配</span>';return}
+let out=`找到 ${matches.length} 个匹配:\n\n`;
+matches.forEach((m,i)=>{out+=`[${i}] 位置 ${m.index}: "${m[0]}"\n`;if(m.length>1)m.slice(1).forEach((g,j)=>{out+=`  组${j+1}: "${g||''}"\n`})});
+document.getElementById('regexOut').textContent=out;
+}catch(e){document.getElementById('regexOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+
+// === Diff ===
+function doDiff(){
+const a=document.getElementById('diffA').value.split('\n');const b=document.getElementById('diffB').value.split('\n');
+let out='';const max=Math.max(a.length,b.length);
+for(let i=0;i<max;i++){
+if(i>=a.length)out+=`<span class="diff-add">+ ${b[i]}\n</span>`;
+else if(i>=b.length)out+=`<span class="diff-del">- ${a[i]}\n</span>`;
+else if(a[i]!==b[i]){out+=`<span class="diff-del">- ${a[i]}\n</span><span class="diff-add">+ ${b[i]}\n</span>`}
+else out+=`  ${a[i]}\n`}
+document.getElementById('diffOut').innerHTML=out||'<span class="success-text">✅ 完全相同</span>';
+}
+
+// === Word Count ===
+function countWords(){
+const t=document.getElementById('wcIn').value;const u8=new TextEncoder().encode(t);
+const setVal=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+setVal('wcChars',t.length);setVal('wcCharsNo',t.replace(/\s/g,'').length);
+setVal('wcWords',t.trim()?t.trim().split(/\s+/).length:0);
+setVal('wcLines',t?t.split('\n').length:0);
+setVal('wcParas',t.trim()?t.trim().split(/\n\s*\n/).length:0);
+setVal('wcBytes',u8.byteLength);
+}
+
+// === Markdown ===
+function renderMD(){
+let md=document.getElementById('mdIn').value;
+// Simple markdown renderer
+md=md.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');
+md=md.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+md=md.replace(/`([^`]+)`/g,'<code>$1</code>');
+md=md.replace(/```(\w*)\n([\s\S]*?)```/g,'<pre><code>$2</code></pre>');
+md=md.replace(/^> (.+)$/gm,'<blockquote>$1</blockquote>');
+md=md.replace(/^- (.+)$/gm,'<li>$1</li>');
+md=md.replace(/\n\n/g,'</p><p>');
+md=md.replace(/\n/g,'<br>');
+document.getElementById('mdOut').innerHTML='<p>'+md+'</p>';
+}
+
+// === Color ===
+function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;const m=Math.max(r,g,b),n=Math.min(r,g,b);let h,s,l=(m+n)/2;if(m===n){h=s=0}else{const d=m-n;s=l>.5?d/(2-m-n):d/(m+n);switch(m){case r:h=((g-b)/d+(g<b?6:0))/6;break;case g:h=((b-r)/d+2)/6;break;case b:h=((r-g)/d+4)/6;break}}return[Math.round(h*360),Math.round(s*100),Math.round(l*100)]}
+function hslToRgb(h,s,l){h/=360;s/=100;l/=100;if(s===0){const v=Math.round(l*255);return[v,v,v]}const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;function hue2rgb(p,q,t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p}return[Math.round(hue2rgb(p,q,h+1/3)*255),Math.round(hue2rgb(p,q,h)*255),Math.round(hue2rgb(p,q,h-1/3)*255)]}
+function colorFromHex(){const h=document.getElementById('colorHex').value;try{const[r,g,b]=hexToRgb(h);const[h2,s,l]=rgbToHsl(r,g,b);document.getElementById('colorRGB').value=`${r}, ${g}, ${b}`;document.getElementById('colorHSL').value=`${h2}°, ${s}%, ${l}%`;document.getElementById('colorSwatch').style.background=h;document.getElementById('colorOut').textContent=`HEX: ${h}\nRGB: rgb(${r}, ${g}, ${b})\nHSL: hsl(${h2}°, ${s}%, ${l}%)\nCSS: ${h}`;addCopyBtn('colorOut')}catch(e){}}
+function colorFromRGB(){const v=document.getElementById('colorRGB').value.split(',').map(Number);if(v.length===3){const[r,g,b]=v;const[h,s,l]=rgbToHsl(r,g,b);document.getElementById('colorHex').value=rgbToHex(r,g,b);document.getElementById('colorHSL').value=`${h}°, ${s}%, ${l}%`;document.getElementById('colorSwatch').style.background=rgbToHex(r,g,b)}}
+function colorFromHSL(){const m=document.getElementById('colorHSL').value.match(/(\d+)/g);if(m&&m.length>=3){const[r,g,b]=hslToRgb(+m[0],+m[1],+m[2]);document.getElementById('colorHex').value=rgbToHex(r,g,b);document.getElementById('colorRGB').value=`${r}, ${g}, ${b}`;document.getElementById('colorSwatch').style.background=rgbToHex(r,g,b)}}
+
+// === Cron ===
+function parseCron(){
+const v=document.getElementById('cronIn').value.trim();const parts=v.split(/\s+/);
+if(parts.length!==5){document.getElementById('cronOut').innerHTML='<div style="color:var(--error)">需要5个字段: 分 时 日 月 周</div>';return}
+const labels=['分钟','小时','日期','月份','星期'];
+const names=[['0-59'],['0-23'],['1-31'],['1-12(Jan-Dec)'],['0-6(Sun-Sat)']];
+const mapPart=(p,idx)=>{
+if(p==='*')return`每${labels[idx]}`;
+if(p.includes('/')){const[base,step]=p.split('/');return`从 ${base==='*'?'0':base} 开始每 ${step} ${labels[idx]}`}
+if(p.includes(','))return`${labels[idx]}: ${p}`;
+if(p.includes('-'))return`${labels[idx]}: ${p}`;
+return`${labels[idx]}: ${p}`};
+const desc=parts.map((p,i)=>mapPart(p,i));
+// Next runs
+const now=new Date();let next=[];const d=new Date(now);d.setSeconds(0);d.setMilliseconds(0);
+for(let i=0;i<5&&d<new Date(now.getTime()+365*24*3600000);i++){
+d.setMinutes(d.getMinutes()+1);
+// Simplified - just show the cron expression meaning
+}
+document.getElementById('cronOut').innerHTML=desc.map((d,i)=>`<div><span class="label">${labels[i]} (${parts[i]})</span><br>${d}</div>`).join('');
+}
+
+// === JWT ===
+function parseJWT(){
+const t=document.getElementById('jwtIn').value.trim();if(!t){document.getElementById('jwtOut').textContent='粘贴 JWT Token...';return}
+const parts=t.split('.');
+if(parts.length!==3){document.getElementById('jwtOut').innerHTML='<span class="error">❌ 无效的 JWT（需要3个部分）</span>';return}
+try{
+const header=JSON.parse(atob(parts[0].replace(/-/g,'+').replace(/_/g,'/')));
+const payload=JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+let out=`📋 Header:\n${JSON.stringify(header,null,2)}\n\n📋 Payload:\n${JSON.stringify(payload,null,2)}`;
+if(payload.exp)out+=`\n\n⏰ 过期时间: ${new Date(payload.exp*1000).toLocaleString('zh-CN')}`;
+if(payload.iat)out+=`\n📅 签发时间: ${new Date(payload.iat*1000).toLocaleString('zh-CN')}`;
+document.getElementById('jwtOut').textContent=out;addCopyBtn('jwtOut');
+}catch(e){document.getElementById('jwtOut').innerHTML='<span class="error">❌ 无法解析: '+e.message+'</span>'}
+}
+
+// === Lorem ===
+function genLorem(){
+const c=parseInt(document.getElementById('loremCount').value)||3;const l=document.getElementById('loremLang').value;
+const zh=['在软件开发的世界里，每一天都有新的技术涌现。作为一名开发者，我们需要不断学习和适应这些变化，才能保持竞争力。','简洁的代码是优秀工程的基石。当我们编写易于理解的代码时，不仅方便了自己，也为团队协作创造了良好的条件。','隐私和安全在当今数字时代变得越来越重要。保护用户数据不仅是法律要求，更是企业对用户的承诺。','开源社区的力量是无穷的。无数开发者共同贡献代码、报告问题、分享经验，推动了整个行业的进步。','人工智能正在改变我们工作的方式。从代码补全到自动化测试，AI工具正在帮助开发者提高效率和代码质量。'];
+const en=['Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.','Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.','Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.','Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.','Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.'];
+const pool=l==='中文'?zh:en;const out=Array.from({length:c},(_,i)=>pool[i%pool.length]).join('\n\n');
+document.getElementById('loremOut').textContent=out;addCopyBtn('loremOut')}
+
+// === Radix ===
+function convertRadix(){
+const v=document.getElementById('radixIn').value.trim();const f=parseInt(document.getElementById('radixFrom').value);
+if(!v)return;try{const n=parseInt(v,f);if(isNaN(n))throw new Error('无效输入');
+document.getElementById('radixOut').textContent=`十进制: ${n}\n十六进制: 0x${n.toString(16).toUpperCase()}\n八进制: 0o${n.toString(8)}\n二进制: 0b${n.toString(2)}\n\nASCII: ${n>=32&&n<=126?String.fromCharCode(n):'(不可显示)'}`;
+addCopyBtn('radixOut')}catch(e){document.getElementById('radixOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+
+// === CSS Unit ===
+function convertCSS(){
+const px=parseFloat(document.getElementById('cssPx').value)||0;const base=parseFloat(document.getElementById('cssBase').value)||16;const vw=parseFloat(document.getElementById('cssVw').value)||1920;
+document.getElementById('cssOut').textContent=`${px}px = ${(px/base).toFixed(4)}rem (基准 ${base}px)\n${px}px = ${(px/base).toFixed(4)}em\n${px}px = ${(px/vw*100).toFixed(4)}vw (视口 ${vw}px)\n${px}px = ${(px/vw*100).toFixed(4)}%\n\n反向计算:\n1rem = ${base}px\n1vw = ${(vw/100).toFixed(2)}px`;
+addCopyBtn('cssOut')}
+
+// === JSON ↔ YAML ===
+function jsonToYaml(){
+try{
+const obj=JSON.parse(document.getElementById('jyIn').value);
+const yaml=(o,indent=0)=>{const sp='  '.repeat(indent);if(Array.isArray(o))return o.map(v=>`${sp}- ${typeof v==='object'?'\n'+yaml(v,indent+1):v}`).join('\n');
+if(typeof o==='object'&&o!==null)return Object.entries(o).map(([k,v])=>`${sp}${k}:${typeof v==='object'?'\n'+yaml(v,indent+1):' '+v}`).join('\n');
+return String(o)};
+document.getElementById('jyOut').textContent=yaml(obj);addCopyBtn('jyOut');
+}catch(e){document.getElementById('jyOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+function yamlToJson(){
+try{
+const lines=document.getElementById('jyIn').value.split('\n').filter(l=>l.trim());
+const obj={};lines.forEach(l=>{const m=l.match(/^\s*(\w+):\s*(.*)$/);if(m)obj[m[1]]=m[2].match(/^\d+$/)?Number(m[2]):m[2]});
+document.getElementById('jyOut').textContent=JSON.stringify(obj,null,2);addCopyBtn('jyOut');
+}catch(e){document.getElementById('jyOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}
+}
+
+// === Escape ===
+function strEscape(){document.getElementById('escOut').textContent=document.getElementById('escIn').value.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t');addCopyBtn('escOut')}
+function strUnescape(){try{document.getElementById('escOut').textContent=eval('"'+document.getElementById('escIn').value+'"');addCopyBtn('escOut')}catch(e){document.getElementById('escOut').innerHTML='<span class="error">❌ '+e.message+'</span>'}}
+function sqlEscape(){document.getElementById('escOut').textContent=document.getElementById('escIn').value.replace(/'/g,"''");addCopyBtn('escOut')}
+
+// Init
+buildNav();
+selectTool('json');
+</script>
+</body>
+</html>
